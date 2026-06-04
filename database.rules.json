@@ -1,0 +1,18 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        // Only the authenticated user can read/write their own data
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid",
+
+        "temperature": {
+          "$recordId": {
+            // Validate temperature record structure
+            ".validate": "newData.hasChildren(['temperature', 'timestamp']) && newData.child('temperature').isNumber() && newData.child('temperature').val() >= 20 && newData.child('temperature').val() <= 50 && newData.child('timestamp').isNumber()"
+          }
+        }
+      }
+    }
+  }
+}

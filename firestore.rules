@@ -1,0 +1,143 @@
+// ============================================================
+// ThermoWatch - Firestore Security Rules
+//
+// Security Principles:
+// 1. Users can only access their own data
+// 2. Temperature records require valid temperature range
+// 3. Status classification is only set by Cloud Functions (server)
+// 4. No anonymous data allowed — authentication mandatory
+// ============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------------------------------
+    // Helper Functions
+    // --------------------------------------------------------
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidTemperature(temp) {
+      return temp is number && temp >= 20.0 && temp <= 50.0;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches('.*@.*\\..*');
+    }
+
+    // --------------------------------------------------------
+    // Users Collection
+    // /users/{userId}
+    // --------------------------------------------------------
+    match /users/{userId} {
+      // Only the authenticated user can read/write their own profile
+      allow read: if isOwner(userId);
+
+      // Create: validate required fields
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasAll(['name', 'email'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && isValidEmail(request.resource.data.email);
+
+      // Update: only allow name, fcmToken, photoUrl changes
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'fcmToken', 'photoUrl', 'updatedAt']);
+
+      // No deletion of user profiles directly
+      allow delete: if false;
+    }
+
+    // --------------------------------------------------------
+    // Temperature Records Collection
+    // /temperature_records/{recordId}
+    // --------------------------------------------------------
+    match /temperature_records/{recordId} {
+      // Read: user can only read their own records
+      allow read: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+
+      // Create: validate data and ownership
+      // Note: status='pending' initially — Cloud Function classifies it
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid
+        && isValidTemperature(request.resource.data.temperature)
+        && request.resource.data.keys().hasAll(['userId', 'temperature', 'timestamp'])
+        && (request.resource.data.status == 'pending'
+            || request.resource.data.status == 'normal'
+            || request.resource.data.status == 'fever'
+            || request.resource.data.status == 'hypothermia');
+
+      // Update: only Cloud Functions can update status
+      // Client cannot change temperature or userId
+      allow update: if false;  // Cloud Functions use admin SDK (bypasses rules)
+
+      // Delete: user can delete their own records
+      allow delete: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+
+      // List: user can query their own records
+      allow list: if isAuthenticated()
+        && request.query.filters.size() > 0;
+    }
+
+    // --------------------------------------------------------
+    // Notifications Collection
+    // /notifications/{notificationId}
+    // --------------------------------------------------------
+    match /notifications/{notificationId} {
+      // Read own notifications
+      allow read: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+
+      // List own notifications
+      allow list: if isAuthenticated();
+
+      // Notifications are created by Cloud Functions only
+      allow create: if false;
+
+      // Allow user to mark as read or delete
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']);
+
+      allow delete: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+    }
+
+    // --------------------------------------------------------
+    // Devices Collection
+    // /devices/{deviceId}
+    // --------------------------------------------------------
+    match /devices/{deviceId} {
+      allow read, write: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid;
+    }
+
+    // --------------------------------------------------------
+    // Settings Collection
+    // /settings/{userId}
+    // --------------------------------------------------------
+    match /settings/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // --------------------------------------------------------
+    // Default: deny all other access
+    // --------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

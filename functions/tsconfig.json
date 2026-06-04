@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "target": "es2017",
+
+    "rootDir": "src",
+    "outDir": "lib",
+
+    "strict": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+
+    "sourceMap": true,
+    "skipLibCheck": true
+  },
+  "compileOnSave": true,
+  "include": [
+    "src"
+  ]
+}

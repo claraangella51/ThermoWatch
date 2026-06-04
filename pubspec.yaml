@@ -1,0 +1,81 @@
+name: thermowatch
+description: "ThermoWatch - Continuous Body Temperature Monitoring"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Firebase
+  firebase_core: ^4.10.0
+  firebase_auth: ^6.5.2
+  cloud_firestore: ^6.5.0
+  firebase_database: ^12.4.2
+  firebase_messaging: ^16.3.0
+  firebase_analytics: ^12.4.2
+  firebase_crashlytics: ^5.2.3
+
+  # BLE
+  flutter_blue_plus: ^2.3.5
+
+  # State Management
+  flutter_bloc: ^9.1.1
+  bloc: ^9.2.1
+  equatable: ^2.0.5
+
+  # Charts
+  fl_chart: ^1.2.0
+
+  # Local Storage
+  shared_preferences: ^2.3.3
+
+  # Background Processing
+  flutter_foreground_task: ^9.2.2
+  workmanager: ^0.9.0+3
+
+  # Notifications
+  flutter_local_notifications: ^21.0.0
+
+  # Navigation
+  # Navigation uses built-in Flutter Navigator
+
+  # Utilities
+  intl: ^0.20.2
+  uuid: ^4.5.1
+  permission_handler: ^12.0.3
+  connectivity_plus: ^7.1.1
+
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.4.13
+  bloc_test: ^10.0.0
+  mocktail: ^1.0.4
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/animations/
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
